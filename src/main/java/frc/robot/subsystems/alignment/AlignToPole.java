@@ -13,11 +13,12 @@ import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import frc.robot.Constants;
-import frc.robot.DriveModifier;
 import frc.robot.Constants.SwerveConstants;
 import frc.robot.RotationEnum;
 import frc.robot.isInAreaEnum;
 import frc.robot.subsystems.DriveSubsystem;
+import frc.robot.subsystems.drive.DriveModifier;
+import frc.robot.subsystems.drive.Speed;
 
 public class AlignToPole extends DriveModifier{
   /** Creates a new AlignToPole. */
@@ -26,7 +27,7 @@ public class AlignToPole extends DriveModifier{
   private double m_output;
   public double yOffset;
   public AlignToPole() {
-    super(false, true, false);
+    super();
   }
 
   public void initialize() {
@@ -103,7 +104,8 @@ public class AlignToPole extends DriveModifier{
   }
 
   @Override
-  protected void doExecute(DriveSubsystem drive) {
+  protected Speed doExecute(DriveSubsystem drive, Speed currentSpeed) {
     Constants.autoYSpeed = execute(drive.getEstimatedPose());
+    return currentSpeed.replaceY(Constants.autoYSpeed);
   }
 }

@@ -45,13 +45,12 @@ import edu.wpi.first.wpilibj.smartdashboard.Field2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import frc.robot.AutoCommandManager;
 import frc.robot.Constants;
-import frc.robot.DriveModifier;
 import frc.robot.Constants.OIConstants;
 import frc.robot.Constants.SwerveConstants;
 import frc.robot.subsystems.alignment.AlignToClimb;
-import frc.robot.subsystems.alignment.AlignToPole;
-import frc.robot.subsystems.alignment.AlignToPoleX;
-import frc.robot.subsystems.alignment.StrafeOnTarget;
+import frc.robot.subsystems.drive.DriveModifier;
+import frc.robot.subsystems.drive.Speed;
+import frc.robot.subsystems.drive.SpeedProcessor;
 import frc.robot.subsystems.vision.PhotonVisionGS;
 import frc.robot.subsystems.vision.PhotonVisionGS2;
 import frc.robot.RotationEnum;
@@ -96,16 +95,13 @@ public class DriveSubsystem extends SubsystemBase {
   Joystick m_Joystick = new Joystick(OIConstants.kDriverControllerPort);
 
   // The imu sensor
-  // public final StrafeOnTarget m_lock = new StrafeOnTarget();
   public final Pigeon2 m_imu = new Pigeon2(Constants.SwerveConstants.kIMU_ID);
   private final PhotonVisionGS m_vision;
   private final PhotonVisionGS2 m_vision2;
   public final AlignToClimb m_alignToClimb = new AlignToClimb();
-  public final AlignToPoleX m_alignToPoleX;
   public final LEDS m_leds;
+  private final SpeedProcessor speedProcessor;
 
-
-  public DriveModifier[] driveModifiers;
   // public boolean isAutoXSpeed = false;
   public boolean isAutoRotateToggle = true;
   public boolean isAutoYSpeedToggle = true;
@@ -132,14 +128,13 @@ public class DriveSubsystem extends SubsystemBase {
   public Field2d m_field;
   
   /** Creates a new DriveSubsystem. */
-  public DriveSubsystem(PhotonVisionGS m_vision, PhotonVisionGS2 m_vision2, AlignToPoleX m_alignToPoleX, LEDS m_leds, DriveModifier...driveModifiers) {
+  public DriveSubsystem(PhotonVisionGS m_vision, PhotonVisionGS2 m_vision2, LEDS m_leds, SpeedProcessor speedProcessor) {
     this.m_leds = m_leds;
-    this.driveModifiers = driveModifiers;
 
+    this.speedProcessor = speedProcessor;
     m_turnCtrl.setTolerance(10.00);
     this.m_vision = m_vision;
     this.m_vision2 = m_vision2;
-    this.m_alignToPoleX = m_alignToPoleX;
     
     offset_FL = SwerveConstants.kFrontLeftMagEncoderOffsetDegrees_NoNo;
     offset_RL = SwerveConstants.kRearLeftMagEncoderOffsetDegrees_NoNo;
@@ -342,30 +337,6 @@ public class DriveSubsystem extends SubsystemBase {
       robotVector.add(0.0);
     }
 
-    // if (isAutoXSpeed) {
-    //   autoXSpeed = m_alignToPoleX.execute(Constants.leftPole, m_poseEstimator.getEstimatedPosition());
-    // }
-
-    Arrays.stream(driveModifiers).forEach(((driveModifier) -> driveModifier.execute(this)));
-
-    // if (isAutoXSpeed && isAutoXSpeedToggle) {
-    //   m_alignToPoleX.initialize();
-    //   isAutoXSpeedToggle = false;
-    // }
-
-    // if (!isAutoXSpeed) {
-    //   isAutoXSpeedToggle = true;
-    // }
-
-    // if (Constants.isAutoRotate == RotationEnum.ALIGNTOCLIMB) {
-    //   Constants.autoRotateSpeed = m_alignToClimb.execute(getEstimatedPose());
-    // }
-
-    // if (Constants.isAutoRotate == RotationEnum.ALIGNTOCLIMB && isAutoRotateToggle) {
-    //   m_alignToClimb.initialize();
-    //   isAutoRotateToggle = false;
-    // }
-
     SmartDashboard.putBoolean("Is Right", !Constants.leftPole);
     
     getRobotVelocityX();
@@ -413,6 +384,12 @@ public class DriveSubsystem extends SubsystemBase {
     m_poseEstimator.resetPosition(m_imu.getRotation2d(), getModulePositions(), pose);
   }
 
+  private final static Speed slowFactor = new Speed(0.1, 0.1, 1);
+
+  public void drive() {
+    this.drive(new Speed(0, 0, 0));
+  }
+
   /**
    * Method to drive the robot using joystick info.
    *
@@ -421,76 +398,27 @@ public class DriveSubsystem extends SubsystemBase {
    * @param rot Angular rate of the robot.
    * @param fieldRelative Whether the provided x and y speeds are relative to the field.
    */
-  public void drive(double xSpeed, double ySpeed, double rot, boolean fieldRelative) {
+  public void drive(Speed initialSpeed) {
     m_leds.SetSegmentByVision(Constants.hasReachedX, Constants.hasReachedY, Constants.isAutoYSpeed, Constants.isAutoXSpeed, Color.kRed, ColorInterface.L3, ColorInterface.L2, Color.kBlue, 50);
-    // rot = Constants.isAutoRotate != RotationEnum.NONE ? Constants.autoRotateSpeed : rot;
+
+    Speed speed = speedProcessor.getSpeed(this, initialSpeed);
 
     if (isDrivingSlow) {
-      ySpeed *= 0.1;
-      xSpeed *= 0.1;
-    }
-
-    if (Arrays.stream(driveModifiers).anyMatch(((driveModifier) -> driveModifier.actingOnRot && driveModifier.shouldRun(this)))) {
-      rot = Constants.autoRotateSpeed;
-    }
-
-    if (Arrays.stream(driveModifiers).anyMatch(((driveModifier) -> driveModifier.actingOnY && driveModifier.shouldRun(this)))) {
-      ySpeed = Constants.autoYSpeed;
-    }
-
-    if (Arrays.stream(driveModifiers).anyMatch(((driveModifier) -> driveModifier.actingOnX && driveModifier.shouldRun(this)))) {
-      xSpeed = Constants.autoXSpeed;
+      speed = speed.times(slowFactor);
     }
 
     SmartDashboard.putBoolean("Is Driving Slow", isDrivingSlow);
 
-    // Apply joystick deadband
-    xSpeed = Constants.isAutoXSpeed ? xSpeed : MathUtil.applyDeadband(xSpeed, OIConstants.kDeadband, 1.0);
-    ySpeed = Constants.isAutoYSpeed ? ySpeed : MathUtil.applyDeadband(ySpeed, OIConstants.kDeadband, 1.0);
-    rot = Constants.isAutoRotate != RotationEnum.NONE ? rot : MathUtil.applyDeadband(rot, OIConstants.kRotationDeadband, 1.0);
-
-    // xSpeed *= Constants.SwerveConstants.kMaxSpeedTeleop;
-    // ySpeed *= Constants.SwerveConstants.kMaxSpeedTeleop;
-    // rot *= Constants.ConstantsOffboard.MAX_ANGULAR_RADIANS_PER_SECOND;
-
     // Apply speed scaling
-    xSpeed = xSpeed * m_DriverSpeedScale;
-    ySpeed = ySpeed * m_DriverSpeedScale;
-    rot = rot * m_DriverSpeedScale;
-    
-    if (Constants.isAutoRotate == RotationEnum.STRAFEONTARGET) {
-      fieldRelative = false;
-      ySpeed = -ySpeed;
-      xSpeed = -xSpeed;
-    }
-
-    /*if (Constants.isAutoRotate == false && Math.abs(rot / ConstantsOffboard.MAX_ANGULAR_RADIANS_PER_SECOND) <= 0.1 
-    && rotationTimer.hasElapsed(0.1)
-    ) {
-      if (roboNoSpino) {
-        goalAngle = m_poseEstimator.getEstimatedPosition().getRotation().getDegrees();
-        roboNoSpino = false;
-      }
-    
-      m_turnCtrl.setSetpoint(goalAngle);
-      double m_output = MathUtil.clamp(m_turnCtrl.calculate(m_poseEstimator.getEstimatedPosition().getRotation().getDegrees()), -1.0, 1.0);
-      rot = m_output;
-    }
-    else {
-      goalAngle = m_poseEstimator.getEstimatedPosition().getRotation().getDegrees();
-      m_turnCtrl.reset();
-      roboNoSpino = true;
-      rotationTimer.restart();
-    }
-    SmartDashboard.putNumber("Goal Angle", goalAngle);
-    */
+    speed = speed.times(m_DriverSpeedScale);
 
     var swerveModuleStates =
         SwerveConstants.kDriveKinematics.toSwerveModuleStates(
-            fieldRelative
-                ? ChassisSpeeds.fromFieldRelativeSpeeds(xSpeed, ySpeed, rot, m_imu.getRotation2d())
-                : new ChassisSpeeds(xSpeed, ySpeed, rot));
+            speed.isFieldRelative()
+                ? ChassisSpeeds.fromFieldRelativeSpeeds(speed, m_imu.getRotation2d())
+                : speed);
     SwerveDriveKinematics.desaturateWheelSpeeds( swerveModuleStates, SwerveConstants.kMaxSpeedMetersPerSecond);
+
     m_frontLeft.setDesiredState(swerveModuleStates[SwerveConstants.kSwerveFL_enum]);
     m_frontRight.setDesiredState(swerveModuleStates[SwerveConstants.kSwerveFR_enum]);
     m_rearLeft.setDesiredState(swerveModuleStates[SwerveConstants.kSwerveRL_enum]);
@@ -511,24 +439,18 @@ public class DriveSubsystem extends SubsystemBase {
     m_rearRight.setDesiredState(desiredStates[SwerveConstants.kSwerveRR_enum]);
   }
 
-  public void driveRobotRelative(ChassisSpeeds speeds){
-    // SmartDashboard.putNumber("Robot Auto X", speeds.vxMetersPerSecond);
-    // SmartDashboard.putNumber("Auto Rotate Speed", Constants.autoRotateSpeed);
-    // SmartDashboard.putBoolean("Auto Rotate", Constants.isAutoRotate == RotationEnum.STRAFEONTARGET);
-
+  public void driveRobotRelative(ChassisSpeeds speeds) {
     speeds.omegaRadiansPerSecond = Constants.isAutoRotate != RotationEnum.NONE ? Constants.autoRotateSpeed : speeds.omegaRadiansPerSecond;
 
-    if (Constants.isAutoYSpeed && Constants.isAutoRotate == RotationEnum.STRAFEONTARGET) {
-      speeds.vyMetersPerSecond = Constants.autoYSpeed;
-    }
-
-    if (Constants.isAutoXSpeed && Constants.isAutoRotate == RotationEnum.STRAFEONTARGET) {
-      speeds.vxMetersPerSecond = Constants.autoXSpeed;
-    }
-
     if (Constants.isAutoRotate == RotationEnum.STRAFEONTARGET) {
-      // fieldRelative = false;
-      // ySpeed = -ySpeed;
+      if (Constants.isAutoYSpeed) {
+        speeds.vyMetersPerSecond = Constants.autoYSpeed;
+      }
+
+      if (Constants.isAutoXSpeed) {
+        speeds.vxMetersPerSecond = Constants.autoXSpeed;
+      }
+
       speeds.vxMetersPerSecond = -speeds.vxMetersPerSecond;
     }
 
@@ -539,10 +461,7 @@ public class DriveSubsystem extends SubsystemBase {
     
     // SmartDashboard.putNumber("Robot Auto X After align", speeds.vxMetersPerSecond);
 
-    this.drive(speeds.vxMetersPerSecond,speeds.vyMetersPerSecond,speeds.omegaRadiansPerSecond,false);
-    // SmartDashboard.putNumber("DriveVelX", speeds.vxMetersPerSecond);
-    // SmartDashboard.putNumber("DriveVelY", speeds.vyMetersPerSecond);
-    // SmartDashboard.putNumber("DriveRotZ", speeds.omegaRadiansPerSecond);
+    this.drive(new Speed(speeds, false));
   }
   
   public ChassisSpeeds getRobotRelativeSpeeds(){

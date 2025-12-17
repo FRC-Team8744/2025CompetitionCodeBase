@@ -25,6 +25,7 @@ import frc.robot.subsystems.DriveSubsystem;
 import frc.robot.subsystems.ScoringMechSensor;
 import frc.robot.subsystems.alignment.AlignToClimb;
 import frc.robot.subsystems.alignment.AlignToPole;
+import frc.robot.subsystems.alignment.AlignToPoleX;
 import frc.robot.subsystems.alignment.LockOnTarget;
 import frc.robot.subsystems.mechanisms.AlgaeMechanism;
 import frc.robot.subsystems.mechanisms.Climber;
@@ -69,6 +70,7 @@ public class AutoCommandManager {
         PhotonVisionGS m_visionGS,
         PhotonVisionGS2 m_visionGS2,
         AlignToPole m_alignToPole,
+        AlignToPoleX m_alignToPoleX,
         LockOnTarget m_lockOnTarget,
         DriveSubsystem m_robotDrive,
         AlignToClimb m_alignToClimb,
@@ -86,6 +88,7 @@ public class AutoCommandManager {
             m_visionGS,
             m_visionGS2,
             m_alignToPole,
+            m_alignToPoleX,
             m_lockOnTarget,
             m_robotDrive,
             m_alignToClimb,
@@ -155,6 +158,7 @@ public class AutoCommandManager {
         PhotonVisionGS m_visionGS,
         PhotonVisionGS2 m_visionGS2,
         AlignToPole m_alignToPole,
+        AlignToPoleX m_alignToPoleX,
         LockOnTarget m_lockOnTarget,
         DriveSubsystem m_robotDrive,
         AlignToClimb m_alignToClimb,
@@ -169,13 +173,13 @@ public class AutoCommandManager {
         NamedCommands.registerCommand("L4", Commands.runOnce(() -> m_elevator.setScoringPreset(.9, -210, "L4", .9, -200, "Net")));
         NamedCommands.registerCommand("LeftPole", Commands.runOnce(() -> Constants.leftPole = true));
         NamedCommands.registerCommand("RightPole", Commands.runOnce(() -> Constants.leftPole = false));
-        NamedCommands.registerCommand("RunIntake", new RunIntakeAuto(m_intake, m_intakePivot, m_coralScoring, m_scoringMechSensor, m_algaMechanism, new ElevatorToScoreAuto(m_elevator, m_robotDrive, m_scoringMechPivot, m_scoringMechSensor), new NoTwoPieces(m_intake, m_intakePivot)));
+        NamedCommands.registerCommand("RunIntake", new RunIntakeAuto(m_intake, m_intakePivot, m_coralScoring, m_scoringMechSensor, m_algaMechanism, new ElevatorToScoreAuto(m_elevator, m_robotDrive, m_scoringMechPivot, m_scoringMechSensor, m_alignToPoleX), new NoTwoPieces(m_intake, m_intakePivot)));
         NamedCommands.registerCommand("NoTwoPieces", new NoTwoPiecesAuto(m_intake, m_intakePivot, m_scoringMechSensor));
-        NamedCommands.registerCommand("ElevatorToScore", new ElevatorToScoreAuto(m_elevator, m_robotDrive, m_scoringMechPivot, m_scoringMechSensor));
+        NamedCommands.registerCommand("ElevatorToScore", new ElevatorToScoreAuto(m_elevator, m_robotDrive, m_scoringMechPivot, m_scoringMechSensor, m_alignToPoleX));
         NamedCommands.registerCommand("ElevatorDown", new ElevatorGoDownAuto(m_elevator, m_scoringMechPivot));
         NamedCommands.registerCommand("ScoreCoral", new AutoScore(m_coralScoring, m_elevator, m_intake, m_intakePivot, m_scoringMechSensor).finallyDo((() -> {Constants.isAutoYSpeed = false; Constants.isAutoRotate = Constants.isAutoRotate == RotationEnum.STRAFEONTARGET ? RotationEnum.NONE : RotationEnum.STRAFEONTARGET;})));  
         NamedCommands.registerCommand("LEDS", Commands.runOnce(() -> m_leds.SetSegmentByVision(Constants.hasReachedX, Constants.hasReachedY, Constants.isAutoYSpeed, Constants.isAutoXSpeed, Color.kRed, ColorInterface.L1, ColorInterface.L1, Color.kBlue, 50)));      
-        NamedCommands.registerCommand("RunIntakeAutoKickout", new RunIntakeAutoKickout(m_intake, m_intakePivot, m_coralScoring, m_scoringMechSensor, m_algaMechanism, new ElevatorToScoreAuto(m_elevator, m_robotDrive, m_scoringMechPivot, m_scoringMechSensor), new NoTwoPieces(m_intake, m_intakePivot)));
+        NamedCommands.registerCommand("RunIntakeAutoKickout", new RunIntakeAutoKickout(m_intake, m_intakePivot, m_coralScoring, m_scoringMechSensor, m_algaMechanism, new ElevatorToScoreAuto(m_elevator, m_robotDrive, m_scoringMechPivot, m_scoringMechSensor, m_alignToPoleX), new NoTwoPieces(m_intake, m_intakePivot)));
         NamedCommands.registerCommand("IntakeUp", Commands.runOnce(() -> m_intakePivot.intakeDown(-350)));
         NamedCommands.registerCommand("SourceIntake", new RunIntakeAutoSource(m_intake, m_intakePivot, m_coralScoring, m_scoringMechSensor, m_algaMechanism, null, null));
     }

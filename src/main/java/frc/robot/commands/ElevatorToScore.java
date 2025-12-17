@@ -10,6 +10,7 @@ import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.Constants;
 import frc.robot.RotationEnum;
 import frc.robot.subsystems.DriveSubsystem;
+import frc.robot.subsystems.alignment.AlignToPoleX;
 import frc.robot.subsystems.mechanisms.AlgaeMechanism;
 import frc.robot.subsystems.mechanisms.Elevator;
 import frc.robot.subsystems.mechanisms.ScoringMechanismPivot;
@@ -23,13 +24,16 @@ public class ElevatorToScore extends Command {
   private ScoringMechanismPivot m_scoringMechPivot;
   private boolean toggle = true;
   private AlgaeMechanism m_algae;
-  public ElevatorToScore(Elevator ele, DriveSubsystem dr, ScoringMechanismPivot scp, AlgaeMechanism alg) {
+  private AlignToPoleX m_alignToPoleX;
+
+  public ElevatorToScore(Elevator ele, DriveSubsystem dr, ScoringMechanismPivot scp, AlgaeMechanism alg, AlignToPoleX alignToPoleX) {
     m_elevator = ele;
     addRequirements(m_elevator);
     m_robotDrive = dr;
     m_scoringMechPivot = scp;
     addRequirements(m_scoringMechPivot);
     m_algae = alg;
+    m_alignToPoleX = alignToPoleX;
     // Use addRequirements() here to declare subsystem dependencies.
   }
 
@@ -76,17 +80,17 @@ public class ElevatorToScore extends Command {
         if (Constants.visionElevator) {
           Constants.isAutoYSpeed = true;
           Constants.isAutoXSpeed = true;
-          if (Math.abs(m_robotDrive.m_alignToPoleX.xOffset) <= 1.5 ) {
+          if (Math.abs(m_alignToPoleX.xOffset) <= 1.5 ) {
             m_elevator.rotate(16.35 * Constants.ELEVATOR_GEARING * Constants.percentOfElevator); // 327
             if (Constants.scoringLevel == "L4") {
               double movingScoringMechPivotAngle;
               if (DriverStation.getAlliance().get() == DriverStation.Alliance.Blue) {
-                movingScoringMechPivotAngle = 1681.52953862 - 1613.42103817 * Math.log(m_robotDrive.m_alignToPoleX.robotX);
+                movingScoringMechPivotAngle = 1681.52953862 - 1613.42103817 * Math.log(m_alignToPoleX.robotX);
               // SmartDashboard.putNumber("GoalScoringMechAngle", movingScoringMechPivotAngle);
               // m_scoringMechPivot.rotatePivot(Constants.scoringMechGoalAngle);
               } else {
                 // movingScoringMechPivotAngle = 15241.848 - 6241.474 * Math.log(m_robotDrive.m_alignToPoleX.robotX);
-                movingScoringMechPivotAngle = 1681.52953862 - 1613.42103817 * Math.log(m_robotDrive.m_alignToPoleX.robotX - 8.57);
+                movingScoringMechPivotAngle = 1681.52953862 - 1613.42103817 * Math.log(m_alignToPoleX.robotX - 8.57);
               }
               m_scoringMechPivot.rotatePivot(movingScoringMechPivotAngle);
             } else {
@@ -105,7 +109,7 @@ public class ElevatorToScore extends Command {
         if (Constants.visionElevator) {
           Constants.isAutoYSpeed = true;
           Constants.isAutoXSpeed = true;
-          if (Math.abs(m_robotDrive.m_alignToPoleX.xOffset) <= 1.5 ) {
+          if (Math.abs(m_alignToPoleX.xOffset) <= 1.5 ) {
             m_elevator.rotate(16.35 * Constants.ELEVATOR_GEARING * Constants.percentOfElevator); // 327
             if (m_elevator.getMotorPosition() >= ((16.35 * Constants.ELEVATOR_GEARING * Constants.percentOfElevatorAlgae) * 0.50)) {
               // if (Constants.visionElevator && (Constants.algaeScoringLevel == "L2" || Constants.algaeScoringLevel == "L3")) {

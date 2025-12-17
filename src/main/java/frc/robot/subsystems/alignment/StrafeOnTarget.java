@@ -8,13 +8,13 @@ import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.controller.PIDController;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import frc.robot.Constants;
-import frc.robot.DriveModifier;
 import frc.robot.Constants.ConstantsOffboard;
 import frc.robot.RotationEnum;
 import frc.robot.isInAreaEnum;
 import frc.robot.subsystems.DriveSubsystem;
+import frc.robot.subsystems.drive.DriveModifier;
+import frc.robot.subsystems.drive.Speed;
 
 public class StrafeOnTarget extends DriveModifier{
   private PIDController m_turnCtrl = new PIDController(0.014, 0.015, 0.0013);
@@ -24,7 +24,7 @@ public class StrafeOnTarget extends DriveModifier{
   private boolean inZone = false;
 
 public StrafeOnTarget() {
-  super(false, false, true);
+  super();
 }
 
   // Called when the command is initially scheduled.
@@ -188,7 +188,8 @@ public StrafeOnTarget() {
   }
 
   @Override
-  protected void doExecute(DriveSubsystem drive) {
+  protected Speed doExecute(DriveSubsystem drive, Speed currentSpeed) {
     Constants.autoRotateSpeed = execute(drive.getEstimatedPose());
+    return currentSpeed.replaceRot(Constants.autoRotateSpeed);
   }
 }

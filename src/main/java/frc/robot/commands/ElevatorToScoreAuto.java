@@ -13,6 +13,7 @@ import frc.robot.Constants;
 import frc.robot.RotationEnum;
 import frc.robot.subsystems.DriveSubsystem;
 import frc.robot.subsystems.ScoringMechSensor;
+import frc.robot.subsystems.alignment.AlignToPoleX;
 import frc.robot.subsystems.mechanisms.Elevator;
 import frc.robot.subsystems.mechanisms.ScoringMechanismPivot;
 
@@ -24,16 +25,18 @@ public class ElevatorToScoreAuto extends Command {
   private double motorPosition;
   private ScoringMechanismPivot m_scoringMechPivot;
   private ScoringMechSensor m_scoringMechSensor;
+  private AlignToPoleX m_alignToPoleX;
   // private boolean toggle = true;
   // private boolean rotateToggle = true;
   // private Timer m_timer = new Timer();
-  public ElevatorToScoreAuto(Elevator ele, DriveSubsystem dr, ScoringMechanismPivot scp, ScoringMechSensor sms) {
+  public ElevatorToScoreAuto(Elevator ele, DriveSubsystem dr, ScoringMechanismPivot scp, ScoringMechSensor sms, AlignToPoleX alignToPoleX) {
     m_elevator = ele;
     addRequirements(m_elevator);
     m_robotDrive = dr;
     m_scoringMechPivot = scp;
     addRequirements(m_scoringMechPivot);
     m_scoringMechSensor = sms;
+    m_alignToPoleX = alignToPoleX;
     // Use addRequirements() here to declare subsystem dependencies.
   }
 
@@ -58,12 +61,12 @@ public class ElevatorToScoreAuto extends Command {
             if (Constants.scoringLevel == "L4") {
               double movingScoringMechPivotAngle;
               if (DriverStation.getAlliance().get() == DriverStation.Alliance.Blue) {
-                movingScoringMechPivotAngle = 1681.52953862 - 1613.42103817 * Math.log(m_robotDrive.m_alignToPoleX.robotX);
+                movingScoringMechPivotAngle = 1681.52953862 - 1613.42103817 * Math.log(m_alignToPoleX.robotX);
               // SmartDashboard.putNumber("GoalScoringMechAngle", movingScoringMechPivotAngle);
               // m_scoringMechPivot.rotatePivot(Constants.scoringMechGoalAngle);
               } else {
                 // movingScoringMechPivotAngle = 15241.848 - 6241.474 * Math.log(m_robotDrive.m_alignToPoleX.robotX);
-                movingScoringMechPivotAngle = 1681.52953862 - 1613.42103817 * Math.log(m_robotDrive.m_alignToPoleX.robotX - 8.57);
+                movingScoringMechPivotAngle = 1681.52953862 - 1613.42103817 * Math.log(m_alignToPoleX.robotX - 8.57);
               }
               m_scoringMechPivot.rotatePivot(movingScoringMechPivotAngle);
             } else {
