@@ -19,6 +19,7 @@ import frc.robot.isInAreaEnum;
 import frc.robot.subsystems.DriveSubsystem;
 import frc.robot.subsystems.drive.DriveModifier;
 import frc.robot.subsystems.drive.Speed;
+import frc.robot.subsystems.drive.SpeedBuilder;
 
 public class AlignToPoleX extends DriveModifier {
   /** Creates a new AlignToPole. */
@@ -123,8 +124,8 @@ public class AlignToPoleX extends DriveModifier {
   }
 
   @Override
-  protected Speed doExecute(DriveSubsystem drive, Speed currentSpeed) {
+  protected SpeedBuilder doExecute(DriveSubsystem drive, SpeedBuilder currentSpeed) {
     Constants.autoXSpeed = execute(drive.getEstimatedPose());
-    return currentSpeed.replaceX(Constants.autoXSpeed);
+    return currentSpeed.setX(Constants.autoXSpeed);
   }
 }

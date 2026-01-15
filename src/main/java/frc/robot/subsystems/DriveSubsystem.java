@@ -384,8 +384,6 @@ public class DriveSubsystem extends SubsystemBase {
     m_poseEstimator.resetPosition(m_imu.getRotation2d(), getModulePositions(), pose);
   }
 
-  private final static Speed slowFactor = new Speed(0.1, 0.1, 1);
-
   public void drive() {
     this.drive(new Speed(0, 0, 0));
   }
@@ -402,10 +400,6 @@ public class DriveSubsystem extends SubsystemBase {
     m_leds.SetSegmentByVision(Constants.hasReachedX, Constants.hasReachedY, Constants.isAutoYSpeed, Constants.isAutoXSpeed, Color.kRed, ColorInterface.L3, ColorInterface.L2, Color.kBlue, 50);
 
     Speed speed = speedProcessor.getSpeed(this, initialSpeed);
-
-    if (isDrivingSlow) {
-      speed = speed.times(slowFactor);
-    }
 
     SmartDashboard.putBoolean("Is Driving Slow", isDrivingSlow);
 

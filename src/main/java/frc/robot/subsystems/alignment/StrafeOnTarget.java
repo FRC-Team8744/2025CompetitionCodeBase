@@ -15,6 +15,7 @@ import frc.robot.isInAreaEnum;
 import frc.robot.subsystems.DriveSubsystem;
 import frc.robot.subsystems.drive.DriveModifier;
 import frc.robot.subsystems.drive.Speed;
+import frc.robot.subsystems.drive.SpeedBuilder;
 
 public class StrafeOnTarget extends DriveModifier{
   private PIDController m_turnCtrl = new PIDController(0.014, 0.015, 0.0013);
@@ -188,8 +189,8 @@ public StrafeOnTarget() {
   }
 
   @Override
-  protected Speed doExecute(DriveSubsystem drive, Speed currentSpeed) {
+  protected SpeedBuilder doExecute(DriveSubsystem drive, SpeedBuilder currentSpeed) {
     Constants.autoRotateSpeed = execute(drive.getEstimatedPose());
-    return currentSpeed.replaceRot(Constants.autoRotateSpeed);
+    return currentSpeed.setRot(Constants.autoRotateSpeed);
   }
 }

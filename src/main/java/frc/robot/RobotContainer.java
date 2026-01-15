@@ -20,6 +20,7 @@ import frc.robot.subsystems.ScoringMechSensor;
 import frc.robot.subsystems.alignment.AlignToPole;
 import frc.robot.subsystems.alignment.AlignToPoleX;
 import frc.robot.subsystems.alignment.StrafeOnTarget;
+import frc.robot.subsystems.drive.RunSlow;
 import frc.robot.subsystems.drive.SpeedProcessor;
 import frc.robot.subsystems.drive.Teleop;
 import frc.robot.subsystems.mechanisms.AlgaeMechanism;
@@ -63,6 +64,7 @@ public class RobotContainer {
   private final AlignToPole m_alignToPoleY;
   private final StrafeOnTarget m_strafeOnTarget;
   private final Teleop m_teleop;
+  private final RunSlow m_runSlow;
   private final SpeedProcessor m_speedProcessor;
   private final DriveSubsystem m_robotDrive;
   // The driver's controller
@@ -97,7 +99,8 @@ public class RobotContainer {
       () -> -m_driver.getLeftX() * SwerveConstants.kMaxSpeedTeleop,
       () -> -m_driver.getLeftY() * SwerveConstants.kMaxSpeedTeleop,  
       () -> -m_driver.getRightX() * ConstantsOffboard.MAX_ANGULAR_RADIANS_PER_SECOND);
-    m_speedProcessor = new SpeedProcessor(m_teleop, m_alignToPoleX, m_alignToPoleY, m_strafeOnTarget);
+    m_runSlow = new RunSlow();
+    m_speedProcessor = new SpeedProcessor(m_teleop, m_alignToPoleX, m_alignToPoleY, m_strafeOnTarget, m_runSlow);
     m_robotDrive = new DriveSubsystem(m_vision, m_vision2, m_leds, m_speedProcessor);
     m_autoManager = new AutoCommandManager(m_leds, m_elevator, m_intake, m_algae, m_climber, m_coral, m_intakePivot, m_scoringMechPivot, m_vision, m_vision2, m_alignToPoleY, m_alignToPoleX, null, m_robotDrive, null,m_scoringMechSensor);
     
